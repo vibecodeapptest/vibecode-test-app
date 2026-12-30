@@ -44,6 +44,15 @@ export default async function RootLayout({
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-10">{children}</main>
+        <footer className="border-t bg-white">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-slate-500">
+            <span>VibeCode Test App — a test project.</span>
+            <span className="flex gap-4">
+              <Link href="/privacy" className="hover:underline">Privacy Policy</Link>
+              <Link href="/terms" className="hover:underline">Terms of Service</Link>
+            </span>
+          </div>
+        </footer>
       </body>
     </html>
   );
