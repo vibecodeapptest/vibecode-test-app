@@ -9,9 +9,15 @@ Small test SaaS app built exactly following the video
 - **Vercel** — hosting, auto-deploy on every GitHub push
 - **Cloudflare Turnstile** — bot protection on the sign-up and login
   forms (widget in the browser, token verified server-side)
+- **Astro marketing site** — separate static site in
+  `../vibecode-marketing-site/`, deployed on Cloudflare Pages,
+  linking to this app's `/signup` and `/login`
+- **Privacy Policy + Terms pages** — `/privacy` and `/terms` in this
+  app (and on the marketing site), Termageddon-style placeholders
+  linked from the footer
 - Later layers from the video (not needed for this test): Cloudflare
-  domain/DNS, Astro marketing site, Postmark email,
-  Termageddon policies, Stripe subscriptions, Backblaze B2 backups
+  domain/DNS, Postmark email, Stripe subscriptions,
+  Backblaze B2 backups
 
 Features: sign-up/registration, login/logout, protected dashboard,
 per-user profile + tasks (only the owner can see them, enforced by RLS).
@@ -109,6 +115,22 @@ the project zip via GitHub’s web upload.)
 4. Log out, sign up as a second user — you must NOT see the first
    user’s tasks. That proves RLS isolation works.
 5. Visiting `/dashboard` while logged out redirects to `/login`.
+
+## 7. Marketing site + legal pages (non-financial layers)
+
+- **Astro marketing site:** see `../vibecode-marketing-site/README.md`
+  for local run and Cloudflare Pages deployment (build command
+  `npm run build`, output directory `dist`). It is deployed
+  separately from this app, exactly as the video recommends, and its
+  CTAs link to `https://vibecode-test-app.vercel.app/signup` and
+  `/login`. Pricing there is a placeholder only — no Stripe, no
+  payment/checkout links, no financial information collected.
+- **Legal pages:** `/privacy` and `/terms` exist in both this app
+  and the marketing site, linked from the footer. They are
+  Termageddon-style **placeholders**: replace them with properly
+  generated policies (e.g. via Termageddon), a real support email,
+  and legal advice before charging users or collecting real
+  personal data.
 
 ## Notes
 
