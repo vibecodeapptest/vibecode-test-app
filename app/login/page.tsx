@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signIn } from "../actions";
 import TurnstileWidget from "@/components/TurnstileWidget";
+import SubmitButton from "@/components/SubmitButton";
 
 export default async function LoginPage({
   searchParams,
@@ -23,7 +24,7 @@ export default async function LoginPage({
           <input id="password" name="password" type="password" required className="input" autoComplete="current-password" />
         </div>
         <TurnstileWidget />
-        <button className="btn w-full" type="submit">Log in</button>
+        <SubmitButton className="btn w-full" pendingText="Logging in…">Log in</SubmitButton>
       </form>
       <p className="mt-4 text-sm text-slate-600">
         No account? <Link href="/signup" className="text-indigo-600 hover:underline">Sign up</Link>
