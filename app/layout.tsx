@@ -3,6 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
+import SubmitButton from "@/components/SubmitButton";
 
 export const metadata: Metadata = {
   title: "VibeCode Test App",
@@ -32,7 +33,7 @@ export default async function RootLayout({
                   <Link href="/dashboard" className="hover:underline">Dashboard</Link>
                   <span className="hidden text-slate-500 sm:inline">{user.email}</span>
                   <form action={signOut}>
-                    <button className="btn-ghost" type="submit">Log out</button>
+                    <SubmitButton className="btn-ghost" pendingText="Logging out…">Log out</SubmitButton>
                   </form>
                 </>
               ) : (
