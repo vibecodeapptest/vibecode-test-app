@@ -5,7 +5,7 @@ import { addTask, toggleTask, updateProfile } from "../actions";
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ message?: string }>;
+  searchParams: Promise<{ message?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -14,8 +14,11 @@ export default async function DashboardPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: profile }, { data: tasks }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).single(),
+  const [
+    { data: profile, error: profileError },
+    { data: tasks, error: tasksError },
+  ] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
       .from("tasks")
       .select("*")
@@ -38,6 +41,14 @@ export default async function DashboardPage({
         </p>
         {params.message && (
           <p className="mt-3 rounded-lg bg-green-50 p-3 text-sm text-green-700">{params.message}</p>
+        )}
+        {params.error && (
+          <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{params.error}</p>
+        )}
+        {(profileError || tasksError) && !params.error && (
+          <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            Could not load your data: {(profileError ?? tasksError)?.message}
+          </p>
         )}
         <div className="mt-5 grid grid-cols-3 gap-3 text-center">
           <div className="rounded-xl bg-slate-100 p-4">
