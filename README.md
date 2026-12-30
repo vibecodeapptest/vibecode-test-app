@@ -10,7 +10,7 @@ Small test SaaS app built exactly following the video
 - **Cloudflare Turnstile** — bot protection on the sign-up and login
   forms (widget in the browser, token verified server-side)
 - **Astro marketing site** — separate static site in
-  `../vibecode-marketing-site/`, deployed on Cloudflare Pages,
+  `../vibecode-marketing-site/`, deployed on Cloudflare Workers static assets,
   linking to this app's `/signup` and `/login`
 - **Privacy Policy + Terms pages** — `/privacy` and `/terms` in this
   app (and on the marketing site), Termageddon-style placeholders
@@ -63,8 +63,8 @@ per-user profile + tasks (only the owner can see them, enforced by RLS).
    form; the server actions in `app/actions.ts` verify that token with
    Cloudflare (`lib/turnstile.ts`) before calling Supabase Auth.
 6. If the keys are **not set**, the widget is hidden and verification
-   is skipped with a console warning, so local/test flows still work.
-   Always set both keys in production.
+   is skipped with a console warning in non-production only; in
+   production verification fails closed. Always set both keys in production.
 
 ## 3. Run locally
 
@@ -119,8 +119,8 @@ the project zip via GitHub’s web upload.)
 ## 7. Marketing site + legal pages (non-financial layers)
 
 - **Astro marketing site:** see `../vibecode-marketing-site/README.md`
-  for local run and Cloudflare Pages deployment (build command
-  `npm run build`, output directory `dist`). It is deployed
+  for local run and Cloudflare Workers static assets deployment (build command
+  `npm run build`, deploy command `npx wrangler deploy`, assets in `dist`). It is deployed
   separately from this app, exactly as the video recommends, and its
   CTAs link to `https://vibecode-test-app.vercel.app/signup` and
   `/login`. Pricing there is a placeholder only — no Stripe, no
