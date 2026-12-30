@@ -7,6 +7,7 @@ import { signOut } from "./actions";
 export const metadata: Metadata = {
   title: "VibeCode Test App",
   description: "Next.js + Tailwind + Supabase test SaaS app",
+  icons: { icon: "/favicon.svg" },
 };
 
 export default async function RootLayout({

@@ -35,17 +35,30 @@ export async function signUp(formData: FormData) {
   });
   if (error) redirect(`/signup?error=${encodeURIComponent(error.message)}`);
 
+  let profileWarning = "";
   if (data.user) {
-    await supabase
+    const { error: profileError } = await supabase
       .from("profiles")
       .upsert({ id: data.user.id, email, full_name: fullName });
+    if (profileError) {
+      // Non-fatal: auth account exists and DB trigger may create profile.
+      console.warn("[signup] Profile upsert failed:", profileError.message);
+      profileWarning =
+        " Account created, but profile details could not be saved yet — please update your profile after logging in.";
+    }
   }
   revalidatePath("/", "layout");
   redirect(
     data.session
-      ? "/dashboard"
+      ? "/dashboard" +
+          (profileWarning
+            ? "?error=" + encodeURIComponent(profileWarning.trim())
+            : "")
       : "/login?message=" +
-          encodeURIComponent("Check your email to confirm your account, then log in.")
+          encodeURIComponent(
+            "Check your email to confirm your account, then log in." +
+              profileWarning
+          )
   );
 }
 
@@ -95,12 +108,17 @@ export async function addTask(formData: FormData) {
 
 export async function toggleTask(formData: FormData) {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
   const id = String(formData.get("id") || "");
   const done = formData.get("done") === "true";
   const { error } = await supabase
     .from("tasks")
     .update({ done: !done })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id);
   if (error)
     redirect(
       "/dashboard?error=" +
@@ -119,7 +137,7 @@ export async function updateProfile(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const fullName = String(formData.get("full_name") || "");
+  const fullName = String(formData.get("full_name") || "").trim();
   const { error } = await supabase
     .from("profiles")
     .upsert({ id: user.id, email: user.email, full_name: fullName });
