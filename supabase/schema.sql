@@ -18,6 +18,12 @@ create table if not exists public.tasks (
 alter table public.profiles enable row level security;
 alter table public.tasks enable row level security;
 
+-- Table privileges for signed-in users. RLS policies below still restrict
+-- every row to its owner; without these GRANTs, inserts/updates/selects
+-- fail with "permission denied" even though policies exist.
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.tasks to authenticated;
+
 -- Profiles: users can only read/write their own row.
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own" on public.profiles
