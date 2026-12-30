@@ -7,10 +7,9 @@
  * server with TURNSTILE_SECRET_KEY. The secret key must never be exposed
  * to the browser or committed to git.
  *
- * Graceful local/test behaviour: when TURNSTILE_SECRET_KEY is not set,
- * verification is skipped with a clear console warning so the app still
- * works before Cloudflare keys are configured. In production, set both
- * keys (see README) so bot protection is actually enforced.
+ * Fail-closed in production: when TURNSTILE_SECRET_KEY is not set and
+ * NODE_ENV=production, verification fails. Skipping is allowed only in
+ * non-production (local/test) with a clear console warning.
  */
 export async function verifyTurnstileToken(
   token: string | null | undefined,
@@ -19,10 +18,17 @@ export async function verifyTurnstileToken(
   const secret = process.env.TURNSTILE_SECRET_KEY;
 
   if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      console.error(
+        "[turnstile] TURNSTILE_SECRET_KEY is not set in production — " +
+          "failing closed. Set NEXT_PUBLIC_TURNSTILE_SITE_KEY and " +
+          "TURNSTILE_SECRET_KEY to enable bot protection (see README)."
+      );
+      return false;
+    }
     console.warn(
       "[turnstile] TURNSTILE_SECRET_KEY is not set — skipping Turnstile " +
-        "verification. Set NEXT_PUBLIC_TURNSTILE_SITE_KEY and " +
-        "TURNSTILE_SECRET_KEY to enable bot protection (see README)."
+        "verification (non-production only)."
     );
     return true;
   }
