@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { addTask, toggleTask, updateProfile } from "../actions";
+import SubmitButton from "@/components/SubmitButton";
 
 export default async function DashboardPage({
   searchParams,
@@ -70,7 +71,7 @@ export default async function DashboardPage({
         <h2 className="font-bold">Your tasks</h2>
         <form action={addTask} className="mt-3 flex gap-2">
           <input name="title" required placeholder="Add a task…" className="input" />
-          <button className="btn shrink-0" type="submit">Add</button>
+          <SubmitButton className="btn shrink-0" pendingText="Adding…">Add</SubmitButton>
         </form>
         <ul className="mt-4 divide-y">
           {(tasks ?? []).map((task) => (
@@ -79,9 +80,12 @@ export default async function DashboardPage({
               <form action={toggleTask}>
                 <input type="hidden" name="id" value={task.id} />
                 <input type="hidden" name="done" value={String(task.done)} />
-                <button className="btn-ghost text-sm" type="submit">
+                <SubmitButton
+                  className="btn-ghost text-sm"
+                  pendingText={task.done ? "Undoing…" : "Saving…"}
+                >
                   {task.done ? "Undo" : "Done"}
-                </button>
+                </SubmitButton>
               </form>
             </li>
           ))}
@@ -98,7 +102,7 @@ export default async function DashboardPage({
             placeholder="Full name"
             className="input"
           />
-          <button className="btn shrink-0" type="submit">Save</button>
+          <SubmitButton className="btn shrink-0" pendingText="Saving…">Save</SubmitButton>
         </form>
         <p className="mt-2 text-xs text-slate-500">
           User ID: {user.id} · Plan: Free (test)
