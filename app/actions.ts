@@ -79,19 +79,38 @@ export async function addTask(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const title = String(formData.get("title") || "").trim();
-  if (!title) redirect("/dashboard");
-  await supabase.from("tasks").insert({ user_id: user.id, title });
+  if (!title)
+    redirect("/dashboard?error=" + encodeURIComponent("Enter a task title first."));
+  const { error } = await supabase
+    .from("tasks")
+    .insert({ user_id: user.id, title });
+  if (error)
+    redirect(
+      "/dashboard?error=" +
+        encodeURIComponent(`Could not add task: ${error.message}`)
+    );
   revalidatePath("/dashboard");
-  redirect("/dashboard");
+  redirect("/dashboard?message=" + encodeURIComponent("Task added."));
 }
 
 export async function toggleTask(formData: FormData) {
   const supabase = await createClient();
   const id = String(formData.get("id") || "");
   const done = formData.get("done") === "true";
-  await supabase.from("tasks").update({ done: !done }).eq("id", id);
+  const { error } = await supabase
+    .from("tasks")
+    .update({ done: !done })
+    .eq("id", id);
+  if (error)
+    redirect(
+      "/dashboard?error=" +
+        encodeURIComponent(`Could not update task: ${error.message}`)
+    );
   revalidatePath("/dashboard");
-  redirect("/dashboard");
+  redirect(
+    "/dashboard?message=" +
+      encodeURIComponent(done ? "Task reopened." : "Task done.")
+  );
 }
 
 export async function updateProfile(formData: FormData) {
@@ -101,9 +120,14 @@ export async function updateProfile(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const fullName = String(formData.get("full_name") || "");
-  await supabase
+  const { error } = await supabase
     .from("profiles")
     .upsert({ id: user.id, email: user.email, full_name: fullName });
+  if (error)
+    redirect(
+      "/dashboard?error=" +
+        encodeURIComponent(`Could not save profile: ${error.message}`)
+    );
   revalidatePath("/dashboard");
   redirect("/dashboard?message=" + encodeURIComponent("Profile saved."));
 }
