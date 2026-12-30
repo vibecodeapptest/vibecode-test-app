@@ -2,9 +2,27 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { verifyTurnstileToken } from "@/lib/turnstile";
+
+async function passesTurnstile(formData: FormData): Promise<boolean> {
+  const token = String(formData.get("cf-turnstile-response") || "");
+  const headerList = await headers();
+  const remoteIp =
+    headerList.get("cf-connecting-ip") ||
+    headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    null;
+  return verifyTurnstileToken(token, remoteIp);
+}
 
 export async function signUp(formData: FormData) {
+  if (!(await passesTurnstile(formData))) {
+    redirect(
+      "/signup?error=" +
+        encodeURIComponent("Bot check failed. Please try again.")
+    );
+  }
   const supabase = await createClient();
   const email = String(formData.get("email") || "");
   const password = String(formData.get("password") || "");
@@ -32,6 +50,12 @@ export async function signUp(formData: FormData) {
 }
 
 export async function signIn(formData: FormData) {
+  if (!(await passesTurnstile(formData))) {
+    redirect(
+      "/login?error=" +
+        encodeURIComponent("Bot check failed. Please try again.")
+    );
+  }
   const supabase = await createClient();
   const email = String(formData.get("email") || "");
   const password = String(formData.get("password") || "");
