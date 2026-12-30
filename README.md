@@ -7,8 +7,10 @@ Small test SaaS app built exactly following the video
 - **Supabase** — Auth (sign-up/login) + Postgres database with Row Level Security
 - **GitHub** — code / version control
 - **Vercel** — hosting, auto-deploy on every GitHub push
+- **Cloudflare Turnstile** — bot protection on the sign-up and login
+  forms (widget in the browser, token verified server-side)
 - Later layers from the video (not needed for this test): Cloudflare
-  domain/DNS + Turnstile, Astro marketing site, Postmark email,
+  domain/DNS, Astro marketing site, Postmark email,
   Termageddon policies, Stripe subscriptions, Backblaze B2 backups
 
 Features: sign-up/registration, login/logout, protected dashboard,
@@ -34,15 +36,39 @@ per-user profile + tasks (only the owner can see them, enforced by RLS).
    - Redirect URLs: `http://localhost:3000/auth/callback` and
      `https://YOUR-APP.vercel.app/auth/callback`
 
-## 2. Run locally
+## 2. Set up Cloudflare Turnstile (bot protection)
+
+1. Go to https://dash.cloudflare.com, sign in (free account is fine),
+   and open **Turnstile** in the sidebar.
+2. **Add widget** → name it `vibecode-test-app`, widget mode
+   **Managed** (recommended).
+3. Under **Domains**, add every hostname the forms run on:
+   `localhost` for local dev and your Vercel domain
+   (e.g. `vibecode-test-app.vercel.app`). Add your custom domain here
+   later if you connect one via Cloudflare DNS.
+4. Create the widget and copy the two keys:
+   - **Site Key** → `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+     (public, safe in the browser)
+   - **Secret Key** → `TURNSTILE_SECRET_KEY`
+     (server-only; never commit it or expose it in client code)
+5. How it works in this app: the widget
+   (`components/TurnstileWidget.tsx`) renders on `/signup` and
+   `/login` and adds a hidden `cf-turnstile-response` token to the
+   form; the server actions in `app/actions.ts` verify that token with
+   Cloudflare (`lib/turnstile.ts`) before calling Supabase Auth.
+6. If the keys are **not set**, the widget is hidden and verification
+   is skipped with a console warning, so local/test flows still work.
+   Always set both keys in production.
+
+## 3. Run locally
 
 ```bash
 npm install
-cp .env.example .env.local   # then paste your Supabase URL + anon key
+cp .env.example .env.local   # then paste your Supabase + Turnstile keys
 npm run dev                  # http://localhost:3000
 ```
 
-## 3. Push to GitHub
+## 4. Push to GitHub
 
 ```bash
 git init
@@ -56,20 +82,28 @@ git push -u origin main
 (Create the empty `vibecode-test-app` repository on GitHub first, or upload
 the project zip via GitHub’s web upload.)
 
-## 4. Deploy on Vercel (auto-deploy)
+## 5. Deploy on Vercel (auto-deploy)
 
 1. Go to https://vercel.com/new and **Import** the GitHub repository.
 2. Framework preset: **Next.js** (auto-detected). Root directory: `./`.
 3. Add Environment Variables:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+   - `TURNSTILE_SECRET_KEY`
+     (add these in **Project Settings → Environment Variables** if the
+     project already exists, then redeploy so they take effect; make
+     sure your Vercel domain is listed in the Turnstile widget’s
+     Domains in Cloudflare)
 4. Click **Deploy**. Every future push to `main` auto-deploys.
 5. Copy the production URL back into Supabase
    **Authentication → URL Configuration** (Site URL + `/auth/callback`).
 
-## 5. Test it
+## 6. Test it
 
 1. Open the Vercel URL → **Sign up** with a test email + password.
+   The Turnstile widget should appear on the sign-up and login forms
+   once the Turnstile keys are set in Vercel.
 2. Confirm the email if Supabase asks, then **Log in**.
 3. You should land on `/dashboard`; add/tick tasks, edit your profile.
 4. Log out, sign up as a second user — you must NOT see the first
@@ -78,7 +112,12 @@ the project zip via GitHub’s web upload.)
 
 ## Notes
 
-- Never commit `.env.local`, database passwords, or the Supabase
-  `service_role` key. `.gitignore` already excludes env files.
+- Never commit `.env.local`, database passwords, the Supabase
+  `service_role` key, or the Turnstile `TURNSTILE_SECRET_KEY`.
+  `.gitignore` already excludes env files.
+- Turnstile tokens are single-use and short-lived; the server verifies
+  each token once in the sign-up/login server actions. If keys are
+  unset, verification is skipped with a console warning (local/test
+  only — set both keys in Vercel for production).
 - Email confirmation can be toggled in Supabase
   **Authentication → Providers → Email** for faster testing.
